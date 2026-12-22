@@ -1,11 +1,24 @@
 name: Eval
 
 on:
+  # Runs on every push to main too, so the eval has a history even when work
+  # lands without a pull request.
+  push:
+    branches: [main]
+    paths:
+      - 'tests/**'
+      - 'lib/eval/**'
+      - 'app/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/eval.yml'
   pull_request:
     paths:
       - 'tests/**'
       - 'lib/eval/**'
       - 'app/**'
+      - 'scripts/**'
       - 'package.json'
       - 'pnpm-lock.yaml'
       - '.github/workflows/eval.yml'
@@ -46,7 +59,9 @@ jobs:
           GIT_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
           GIT_BRANCH: ${{ github.head_ref || github.ref_name }}
         run: |
-          pnpm eval --suite="$EVAL_SUITE" --model="$EVAL_MODEL" --no-db --json > eval-results.ndjson
+          # --silent stops pnpm printing its script banner into the NDJSON file,
+          # which made the quality gate and PR comment fail to parse it.
+          pnpm --silent eval --suite="$EVAL_SUITE" --model="$EVAL_MODEL" --no-db --json > eval-results.ndjson
           cat eval-results.ndjson
 
       - name: Format PR comment
